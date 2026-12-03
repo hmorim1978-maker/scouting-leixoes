@@ -37,12 +37,19 @@ Só edita os jogadores que adicionou. Quem tem "Ver todos os jogadores" (Diretor
 ## Convites
 
 1. O proprietário convida em Definições › Utilizadores e permissões (email, perfil, permissões).
-2. A plataforma envia o email de convite (Edge Function `send-invite`, que só aceita pedidos do proprietário para convites em aberto).
-3. A pessoa abre o link, escolhe o nome e a palavra-passe e entra; o acesso abre-se com o perfil do convite.
+2. A plataforma cria um link pessoal para esse convite e abre o email pronto a enviar (Gmail ou outra app de email). O proprietário carrega em Enviar.
+3. A pessoa abre o link, vê o email do convite, escolhe o nome e a palavra-passe e entra logo com o perfil do convite.
 
-No Supabase é preciso:
-- **SMTP próprio** (Authentication › Emails › SMTP Settings): sem ele, o Supabase só envia emails para a equipa do projeto.
-- **URL Configuration**: Site URL `https://scouting-leixoes.netlify.app` e Redirect URL `https://scouting-leixoes.netlify.app/**`.
+Como funciona o link:
+- O link leva um código aleatório (`#convite=…`). Com o convite só se guarda o hash SHA-256 do código; o código existe apenas no email enviado.
+- A Edge Function `invite` (pública, porque a pessoa ainda não tem conta) verifica o código: convite em aberto, com menos de 30 dias. Só então cria a conta, com o email já confirmado.
+- Ao entrar, `accept_invite` junta a conta à organização com o perfil e as permissões do convite.
+- "Enviar o convite", no menu do convite, cria um link novo; o anterior deixa de funcionar.
+- Se o email já tiver conta, a pessoa entra com a sua palavra-passe e o acesso abre-se.
+
+Não é preciso serviço de email (SMTP) para convidar. Continua a ser útil para "Esqueceu-se da palavra-passe?", porque o serviço de email do Supabase envia poucos emails por hora.
+
+A função `send-invite` foi retirada (responde 410) e pode ser apagada em Supabase › Edge Functions.
 
 ## Protótipo
 

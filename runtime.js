@@ -1,7 +1,8 @@
 'use strict';
 /* =====================================================================
    RUNTIME — the hosted platform's connection to Supabase.
-   1. Sign-in screens: sign in, create account, forgotten password, new password.
+   1. Sign-in screens: sign in, create account, forgotten password, new password,
+      and the invitation link (the invited person creates their account).
    2. Once someone is signed in, the three services the app uses, with the
       same shape they had in the prototype:
         db         live collections of documents (read, set, update, delete)
@@ -49,6 +50,14 @@
       welcomeTitle: 'Welcome to the platform',
       welcomeText: '{club} invited you to the platform. Choose the name others will see and your password.',
       enter: 'Enter the platform',
+      joinTitle: 'Create your account',
+      joinText: '{club} invited you to the scouting platform. Choose the name others will see and your password.',
+      joinButton: 'Create account and enter',
+      joinOther: 'You are signed in on this browser as {email}. Creating this account signs that one out here.',
+      haveAccountInvite: 'I already have an account',
+      inviteUsed: 'This invitation was already used. Sign in with your email and password.',
+      inviteInvalid: 'This invitation link is no longer valid. Ask for a new one.',
+      inviteExpired: 'This invitation link has expired. Ask for a new one.',
       errEmail: 'Enter a valid email address.',
       errName: 'Enter your name.',
       errPasswordShort: 'Use at least 8 characters.',
@@ -93,6 +102,14 @@
       welcomeTitle: 'Bem-vindo à plataforma',
       welcomeText: 'O {club} convidou-o para a plataforma. Escolha o nome que os outros vão ver e a sua palavra-passe.',
       enter: 'Entrar na plataforma',
+      joinTitle: 'Crie a sua conta',
+      joinText: 'O {club} convidou-o para a plataforma de scouting. Escolha o nome que os outros vão ver e a sua palavra-passe.',
+      joinButton: 'Criar conta e entrar',
+      joinOther: 'Tem sessão iniciada neste navegador como {email}. Ao criar esta conta, essa sessão termina aqui.',
+      haveAccountInvite: 'Já tenho conta',
+      inviteUsed: 'Este convite já foi usado. Entre com o seu email e palavra-passe.',
+      inviteInvalid: 'Este link de convite já não é válido. Peça um novo.',
+      inviteExpired: 'Este link de convite expirou. Peça um novo.',
       errEmail: 'Escreva um email válido.',
       errName: 'Escreva o seu nome.',
       errPasswordShort: 'Use pelo menos 8 caracteres.',
@@ -122,6 +139,20 @@
   const linkType = hashParams.get('type') || '';
   const linkError = hashParams.get('error_description') || queryParams.get('error_description') || '';
 
+  /* ---------- Invitation link (#convite=CODE): the invited person creates their account ---------- */
+  const INVITE_KEY = 'scouting-invite';
+  const INVITE_CODE = /^[A-Za-z0-9_-]{40,64}$/;
+  let inviteCode = '';
+  try {
+    const fromLink = hashParams.get('convite') || '';
+    if (INVITE_CODE.test(fromLink)) sessionStorage.setItem(INVITE_KEY, fromLink);
+    const kept = sessionStorage.getItem(INVITE_KEY) || '';
+    inviteCode = INVITE_CODE.test(kept) ? kept : '';
+  } catch (e) { inviteCode = INVITE_CODE.test(hashParams.get('convite') || '') ? hashParams.get('convite') : ''; }
+  const badInviteLink = hashParams.has('convite') && !INVITE_CODE.test(hashParams.get('convite') || '');
+  if (hashParams.has('convite')) history.replaceState(null, '', location.pathname + location.search);
+  const forgetInvite = () => { inviteCode = ''; try { sessionStorage.removeItem(INVITE_KEY); } catch (e) { /* nothing kept */ } };
+
   if (!window.supabase || typeof window.supabase.createClient !== 'function' || !CFG.url || !CFG.key) {
     authEl.hidden = false;
     authEl.innerHTML = `<div class="auth-card"><section class="panel auth-panel"><p class="auth-text">${esc(t('unavailable'))}</p></section></div>`;
@@ -145,11 +176,11 @@
 
   const SCREENS = {
     loading: () => `<p class="auth-text">${esc(t('loading'))}</p>`,
-    signin: ({ info, error } = {}) => `
+    signin: ({ info, error, email } = {}) => `
       <h1 class="auth-title">${esc(t('signinTitle'))}</h1>
       ${notice('ok', info)}${notice('error', error)}
       <form class="auth-form" data-form="signin" novalidate>
-        ${field('a-email', t('email'), 'email', 'autocomplete="username" required')}
+        ${field('a-email', t('email'), 'email', `autocomplete="username" required${email ? ` value="${esc(email)}"` : ''}`)}
         ${field('a-password', t('password'), 'password', 'autocomplete="current-password" required')}
         <p class="auth-msg auth-msg--error" data-error hidden></p>
         <button type="submit" class="btn btn--primary">${esc(t('signin'))}</button>
@@ -189,6 +220,19 @@
         <p class="auth-msg auth-msg--error" data-error hidden></p>
         <button type="submit" class="btn btn--primary">${esc(t('enter'))}</button>
       </form>`,
+    join: ({ email, other }) => `
+      <h1 class="auth-title">${esc(t('joinTitle'))}</h1>
+      <p class="auth-text">${esc(t('joinText', { club: CFG.club || '' }))}</p>
+      ${other ? notice('ok', t('joinOther', { email: other })) : ''}
+      <form class="auth-form" data-form="join" novalidate>
+        ${field('a-email', t('email'), 'email', `autocomplete="username" readonly value="${esc(email)}"`)}
+        ${field('a-name', t('name'), 'text', 'autocomplete="name" maxlength="80" required')}
+        ${field('a-password', t('password'), 'password', 'autocomplete="new-password" minlength="8" required')}
+        ${field('a-password2', t('repeatPassword'), 'password', 'autocomplete="new-password" minlength="8" required')}
+        <p class="auth-msg auth-msg--error" data-error hidden></p>
+        <button type="submit" class="btn btn--primary">${esc(t('joinButton'))}</button>
+      </form>
+      <div class="auth-links"><button type="button" class="auth-link" data-go="signin" data-email="${esc(email)}">${esc(t('haveAccountInvite'))}</button></div>`,
     reset: () => `
       <h1 class="auth-title">${esc(t('resetTitle'))}</h1>
       <form class="auth-form" data-form="reset" novalidate>
@@ -210,7 +254,7 @@
       </div>
       <section class="panel auth-panel">${SCREENS[name](args)}</section>
     </div>`;
-    const first = authEl.querySelector('input');
+    const first = authEl.querySelector('input:not([readonly])');
     if (first) first.focus();
   }
 
@@ -283,6 +327,26 @@
       if (data && data.session) return startApp(data.session);
       show('signin', { info: t('passwordSaved') });
     },
+    async join(form) {
+      const email = form.elements['a-email'].value.trim();
+      const name = form.elements['a-name'].value.trim();
+      const password = form.elements['a-password'].value;
+      const again = form.elements['a-password2'].value;
+      if (!name) return fail(form, t('errName'));
+      if (password.length < 8) return fail(form, t('errPasswordShort'));
+      if (password !== again) return fail(form, t('errPasswordMatch'));
+      const r = await inviteCall({ action: 'accept', token: inviteCode, name, password });
+      if (r.status === 'weak_password') return fail(form, t('errWeak'));
+      if (r.status === 'network') return fail(form, t('errNetwork'));
+      if (r.status === 'error') return fail(form, t('unavailable'));
+      if (r.status === 'exists') return show('signin', { email: r.email || email, error: t('errExists') });
+      if (r.status !== 'created') return inviteEnded(r);
+      const current = (await client.auth.getSession()).data.session;
+      if (current) await client.auth.signOut();
+      const { data, error } = await client.auth.signInWithPassword({ email: r.email || email, password });
+      if (error) return fail(form, errText(error));
+      await startApp(data.session);
+    },
     async reset(form) {
       const password = form.elements['a-password'].value;
       const again = form.elements['a-password2'].value;
@@ -308,7 +372,7 @@
   });
   authEl.addEventListener('click', (e) => {
     const go = e.target.closest('[data-go]');
-    if (go) { show(go.dataset.go); return; }
+    if (go) { show(go.dataset.go, go.dataset.email ? { email: go.dataset.email } : {}); return; }
     const l = e.target.closest('[data-lang]');
     if (l && l.dataset.lang !== lang) {
       lang = l.dataset.lang;
@@ -486,6 +550,7 @@
     const user = session.user;
     // An invited person who signs in with the invited email joins here (checked in the database).
     try { await client.rpc('accept_invite'); } catch (err) { /* nothing to accept */ }
+    forgetInvite();
     let isOwner = false;
     try { const r = await client.rpc('am_i_owner'); isOwner = r.data === true; } catch (err) { isOwner = false; }
     let profileName = '';
@@ -504,12 +569,6 @@
     window.claude = { use: async (name) => services[name] || null };
     window.ScoutingAuth = {
       email: user.email || '',
-      // Asks the server to email an invitation (it checks that the Owner is asking and the invitation is open).
-      async sendInvite(email) {
-        const { data, error } = await client.functions.invoke('send-invite', { body: { email, redirectTo: here() } });
-        if (error) return { status: 'error' };
-        return data && data.status ? data : { status: 'error' };
-      },
       async signOut() {
         try { await client.auth.signOut(); } catch (err) { /* leave anyway */ }
         location.replace(here());
@@ -523,11 +582,40 @@
     document.body.appendChild(s);
   }
 
+  // The invitation function checks the code on the server; the browser never sees the invitation list.
+  async function inviteCall(body) {
+    try {
+      const { data, error } = await client.functions.invoke('invite', { body });
+      if (error) return { status: /fetch|network/i.test(String(error.message || '')) ? 'network' : 'error' };
+      return data && data.status ? data : { status: 'error' };
+    } catch (err) { return { status: 'network' }; }
+  }
+  function inviteEnded(r) {
+    // A network or server problem keeps the code, so opening the page again retries.
+    if (r.status === 'network') return show('signin', { error: t('errNetwork') });
+    if (r.status === 'error') return show('signin', { error: t('unavailable') });
+    forgetInvite();
+    if (r.status === 'used') return show('signin', { email: r.email || '', info: t('inviteUsed') });
+    if (r.status === 'expired') return show('signin', { error: t('inviteExpired') });
+    return show('signin', { error: t('inviteInvalid') });
+  }
+  async function openInvite(session) {
+    const r = await inviteCall({ action: 'info', token: inviteCode });
+    if (r.status !== 'ok') return inviteEnded(r);
+    const mine = session && session.user && String(session.user.email || '').toLowerCase() === r.email;
+    if (mine) return startApp(session);   // already has this account: the invitation is accepted on entering
+    show('join', { email: r.email, other: session && session.user ? session.user.email : '' });
+  }
+
   client.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') { recovering = true; if (!started) show('reset'); return; }
     if (recovering && session && !started && screen.name !== setupScreen()) { setTimeout(() => show(setupScreen()), 0); return; }
-    if (event === 'SIGNED_OUT' && started) location.replace(here());
-    if (event === 'SIGNED_IN' && session && !started && !recovering) setTimeout(() => startApp(session), 0);
+    // Signed out elsewhere (another tab, session ended): back to the sign-in page. Not when another account
+    // has just signed in here, as when an invited person creates their account on a browser someone else used.
+    if (event === 'SIGNED_OUT' && started) {
+      client.auth.getSession().then(({ data }) => { if (!data || !data.session) location.replace(here()); }, () => location.replace(here()));
+    }
+    if (event === 'SIGNED_IN' && session && !started && !recovering && screen.name !== 'join') setTimeout(() => startApp(session), 0);
   });
 
   (async function main() {
@@ -536,6 +624,8 @@
     let session = null;
     try { session = (await client.auth.getSession()).data.session; } catch (err) { session = null; }
     if (recovering) { if (session) show(setupScreen()); else show('signin', { error: t('errLink') }); return; }
+    if (inviteCode) { await openInvite(session); return; }
+    if (badInviteLink && !session) { show('signin', { error: t('inviteInvalid') }); return; }
     if (session) { await startApp(session); return; }
     if (!started) show('signin');
   })();

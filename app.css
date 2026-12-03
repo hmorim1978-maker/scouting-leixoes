@@ -1137,3 +1137,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 .auth-msg{font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:var(--r-md)}
 .auth-msg--error{background:var(--danger-soft);color:var(--danger)}
 .auth-msg--ok{background:var(--positive-soft);color:var(--positive)}
+
+/* Invitation: send by email */
+.invite-send{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:2px 0}
+a.btn{text-decoration:none}

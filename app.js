@@ -1248,18 +1248,22 @@ const PT_TEXT = {
   'Your access from the Share menu is view-only. Ask the Owner to share the platform with you as Contributor or Editor, then reload.': 'O seu acesso no menu Share é só de leitura. Peça ao proprietário que partilhe a plataforma consigo como Contributor ou Editor e volte a carregar.',
   'If you were invited, request access. The Owner activates it from Users & Permissions.': 'Se foi convidado, peça acesso. O proprietário ativa-o em Utilizadores e permissões.',
   'Request access': 'Pedir acesso',
-  'Inviting here sets the role and permissions, and the platform emails the invitation. The person chooses a password from that email and gets in.': 'O convite define o perfil e as permissões, e a plataforma envia-o por email. A pessoa escolhe a palavra-passe a partir desse email e entra.',
+  'Inviting here sets the role and permissions. You send the invitation by email from here; with its link, the person creates their account and gets in.': 'O convite define o perfil e as permissões. Daqui segue por email e, com o link, a pessoa cria a conta e entra.',
   'The invitation email goes to this address.': 'O email de convite vai para este endereço.',
   'They create their account with this email and confirm it.': 'A pessoa cria a conta com este email e confirma-o.',
   'Their access opens by itself, with the role and permissions you chose.': 'O acesso abre-se sozinho, com o perfil e as permissões que escolheu.',
   'Sign out and sign in again with the email you were invited with.': 'Termine a sessão e entre de novo com o email para o qual foi convidado.',
   'Could not send the request. Try again in a moment.': 'Não foi possível enviar o pedido. Tente daqui a pouco.',
   'Sign out': 'Terminar sessão',
-  'Sending the invitation email…': 'A enviar o email de convite…',
-  'They open the email and choose their name and password.': 'A pessoa abre o email e escolhe o nome e a palavra-passe.',
-  'The invitation email could not be sent. Send them the message below, or send the email again later from Users & Permissions.': 'Não foi possível enviar o email de convite. Envie-lhe a mensagem abaixo, ou volte a enviar o email mais tarde em Utilizadores e permissões.',
-  'Send the invitation email again': 'Enviar de novo o email de convite',
-  'The invitation email could not be sent. Copy the message and send it yourself.': 'Não foi possível enviar o email de convite. Copie a mensagem e envie-a por si.',
+  'After this, you send the invitation by email from here. With its link, the person creates their account and gets in straight away.': 'A seguir, envie o convite por email a partir daqui. Com o link, a pessoa cria a conta e entra logo.',
+  'Send with Gmail': 'Enviar pelo Gmail',
+  'Other email app': 'Outra app de email',
+  'They open the link and create their account: name and password.': 'A pessoa abre o link e cria a conta: nome e palavra-passe.',
+  'They get in straight away, with the role and permissions you chose.': 'Entra logo, com o perfil e as permissões que escolheu.',
+  'The link is personal and works for 30 days, until the account is created. To send a new one, use the invitation’s menu in Users & Permissions.': 'O link é pessoal e funciona durante 30 dias, até a conta ser criada. Para enviar um novo, use o menu do convite em Utilizadores e permissões.',
+  'The previous link no longer works. The link is personal and works for 30 days, until the account is created. To send a new one, use the invitation’s menu in Users & Permissions.': 'O link anterior deixou de funcionar. O link é pessoal e funciona durante 30 dias, até a conta ser criada. Para enviar um novo, use o menu do convite em Utilizadores e permissões.',
+  'New invitation link created': 'Novo link de convite criado',
+  'Send the invitation': 'Enviar o convite',
 
   // Import
   'Yes': 'Sim',
@@ -1464,8 +1468,7 @@ const PT_PATTERNS = [
   [/^In (\d{4}\/\d{2}) squad$/, (m) => `No plantel ${m[1]}`],
   [/^Squad (\d{4}-\d{2})$/, (m) => `Plantel ${m[1]}`],
   [/^Added to the (.+) squad$/, (m) => `Adicionado ao plantel ${m[1]}`],
-  [/^Invitation sent to (.+)$/, (m) => `Convite enviado para ${m[1]}`],
-  [/^(.+) already has an account\. Their access opens the next time they sign in\.$/, (m) => `${m[1]} já tem conta. O acesso abre-se da próxima vez que entrar.`],
+  [/^Now send it to (.+)\. The email opens ready to send, with their personal link\.$/, (m) => `Agora envie-o para ${m[1]}. O email abre pronto a enviar, com o link pessoal.`],
   [/^After this, the platform emails the invitation to (.+)\. They choose a password from the email and get in straight away\.$/, (m) => `Depois disto, a plataforma envia o convite por email para ${m[1]}. A pessoa escolhe a palavra-passe a partir do email e entra logo.`],
   [/^(.+) can still sign in, but will not see any data\.$/, (m) => `${m[1] === 'Their account' ? 'A conta' : m[1]} continua a poder iniciar sessão, mas deixa de ver os dados.`],
   [/^This email is confirmed and matches the invitation as (.+)\.$/, (m, t) => `Este email está confirmado e corresponde ao convite como ${t(m[1])}.`],
@@ -3891,7 +3894,7 @@ function renderUsers() {
       if (r.kind === 'owner') actions = `<span class="lock-note" title="The Owner always keeps full access">${icon('lock')}</span>`;
       else if (r.kind === 'member') actions = UI.menu({ id: `mem-${r.id}`, label: 'Member actions', items: [{ label: 'Role and permissions', icon: 'shield', action: 'member-open', data: d }, { sep: true }, { label: 'Remove from organization', icon: 'trash', action: 'member-remove', data: d, danger: true }] });
       else if (r.kind === 'request') actions = `<div class="row-actions">${UI.btn({ label: 'Activate', variant: 'primary', action: 'request-activate', data: d, cls: 'btn--sm' })}${UI.btn({ label: 'Decline', variant: 'ghost', action: 'request-decline', data: d, cls: 'btn--sm' })}</div>`;
-      else actions = UI.menu({ id: `inv-${r.id}`, label: 'Invitation actions', items: [...(HOSTED ? [{ label: 'Send the invitation email again', icon: 'share', action: 'invite-send', data: d }] : []), { label: 'Copy invitation message', icon: 'note', action: 'invite-copy', data: d }, { sep: true }, { label: 'Revoke invitation', icon: 'x', action: 'invite-revoke', data: d, danger: true }] });
+      else actions = UI.menu({ id: `inv-${r.id}`, label: 'Invitation actions', items: [{ label: 'Send the invitation', icon: 'share', action: 'invite-send', data: d }, ...(HOSTED ? [] : [{ label: 'Copy invitation message', icon: 'note', action: 'invite-copy', data: d }]), { sep: true }, { label: 'Revoke invitation', icon: 'x', action: 'invite-revoke', data: d, danger: true }] });
       return `<tr>
         <td class="wrap">${nameCell}</td>
         <td class="wrap">${r.email ? esc(r.email) : none}</td>
@@ -3907,7 +3910,7 @@ function renderUsers() {
     <section class="panel">
       <div class="panel__head"><div class="panel__heading"><h2 class="panel__title">Members</h2><span class="panel__meta">${counts.members}${counts.waiting ? ` · ${counts.waiting} waiting for approval` : ''}</span></div></div>
       ${body}
-      <p class="panel-foot">${icon('info')}<span>${HOSTED ? 'Inviting here sets the role and permissions, and the platform emails the invitation. The person chooses a password from that email and gets in.' : 'Inviting here sets the role and permissions. Access to the platform itself is given from the Share menu, with the same email.'}</span></p>
+      <p class="panel-foot">${icon('info')}<span>${HOSTED ? 'Inviting here sets the role and permissions. You send the invitation by email from here; with its link, the person creates their account and gets in.' : 'Inviting here sets the role and permissions. Access to the platform itself is given from the Share menu, with the same email.'}</span></p>
     </section>
   </div>`;
 }
@@ -4006,36 +4009,39 @@ function renderInviteDialog() {
         <div><dt>Role</dt><dd>${esc(ROLES[invite.role].label)}</dd></div>
       </dl>
       <ul class="review-access">${PERMISSION_MODULES.map((mod) => `<li><span>${esc(mod.label)}</span>${levelChip(moduleLevel(mod, invite.perms))}</li>`).join('')}</ul>
-      <p class="perm-note">${icon('info')}<span>${HOSTED ? `After this, the platform emails the invitation to ${esc(invite.email)}. They choose a password from the email and get in straight away.` : `After this, share the platform with ${esc(invite.email)} from the Share menu, as ${esc(ROLES[invite.role].share)}. They get in once they request access and you activate it.`}</span></p>
+      <p class="perm-note">${icon('info')}<span>${HOSTED ? 'After this, you send the invitation by email from here. With its link, the person creates their account and gets in straight away.' : `After this, share the platform with ${esc(invite.email)} from the Share menu, as ${esc(ROLES[invite.role].share)}. They get in once they request access and you activate it.`}</span></p>
       ${foot(back(3), 'Create invitation')}`;
   } else {
-    const message = `<div class="field"><label for="f-invite-msg">Message</label><textarea id="f-invite-msg" class="textarea" rows="7" readonly>${esc(inviteMessage(invite.email, invite.role))}</textarea></div>
+    const msg = inviteMessage(invite.email, invite.role, invite.link);
+    const subject = inviteSubject();
+    const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(invite.email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`;
+    const mailto = `mailto:${invite.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`;
+    const send = `<div class="invite-send">
+        <a class="btn btn--primary" href="${esc(gmail)}" target="_blank" rel="noopener">${icon('share')}Send with Gmail</a>
+        <a class="btn btn--secondary" href="${esc(mailto)}">Other email app</a>
+      </div>`;
+    const message = `<div class="field"><label for="f-invite-msg">Message</label><textarea id="f-invite-msg" class="textarea" rows="8" readonly>${esc(msg)}</textarea></div>
       <div class="dlg-actions">${UI.btn({ label: 'Copy message', iconName: 'note', action: 'invite-copy', data: { 'data-id': invite.created || '' } })}<button type="button" class="btn btn--primary" data-action="close-dialog">Done</button></div>`;
+    const saved = `<p class="ns-saved">${icon('check')}${invite.resent ? (HOSTED ? 'New invitation link created' : 'Invitation') : 'Invitation created'}</p>`;
     if (!HOSTED) {
-      body = `<p class="ns-saved">${icon('check')}Invitation created</p>
+      body = `${saved}
       <ol class="next-steps">
         <li>Open the <b>Share</b> menu of this platform and share it with <b>${esc(invite.email)}</b> as <b>${esc(ROLES[invite.role].share)}</b>.</li>
         <li>Send them the message below.</li>
         <li>When they open the platform and request access, activate them here.</li>
       </ol>
-      ${message}`;
-    } else if (!invite.sent) {
-      body = `<p class="ns-saved">${icon('check')}Invitation created</p><p class="loading">Sending the invitation email…</p>`;
-    } else if (invite.sent.status === 'sent') {
-      body = `<p class="ns-saved">${icon('check')}Invitation sent to ${esc(invite.email)}</p>
-      <ol class="next-steps">
-        <li>They open the email and choose their name and password.</li>
-        <li>Their access opens by itself, with the role and permissions you chose.</li>
-      </ol>
-      ${message}`;
-    } else if (invite.sent.status === 'exists') {
-      body = `<p class="ns-saved">${icon('check')}Invitation created</p>
-      <p class="dlg-text">${esc(invite.email)} already has an account. Their access opens the next time they sign in.</p>
+      ${send}
       ${message}`;
     } else {
-      body = `<p class="ns-saved">${icon('check')}Invitation created</p>
-      <p class="perm-note perm-note--warn">${icon('alert')}<span>The invitation email could not be sent. Send them the message below, or send the email again later from Users &amp; Permissions.</span></p>
-      ${message}`;
+      body = `${saved}
+      <p class="dlg-text">Now send it to ${esc(invite.email)}. The email opens ready to send, with their personal link.</p>
+      ${send}
+      <ol class="next-steps">
+        <li>They open the link and create their account: name and password.</li>
+        <li>They get in straight away, with the role and permissions you chose.</li>
+      </ol>
+      ${message}
+      <p class="small faint">${invite.resent ? 'The previous link no longer works. ' : ''}The link is personal and works for 30 days, until the account is created. To send a new one, use the invitation’s menu in Users & Permissions.</p>`;
     }
   }
   openDialog(`<form class="dlg-body" data-form="invite" data-step="${invite.step}" novalidate>
@@ -4044,23 +4050,47 @@ function renderInviteDialog() {
     ${body}
   </form>`, { wide: invite.step === 3 });
 }
-const inviteMessage = (email, role) => (HOSTED ? `Olá,
+const inviteSubject = () => `Convite para a plataforma de scouting do ${ORG.name}`;
+const inviteMessage = (email, role, link) => (HOSTED ? `Olá,
 
 Convidei-te para a plataforma de scouting do ${ORG.name}, com o perfil ${inPortuguese(ROLES[role].label)}.
 
-1. Abre o email de convite que recebeste e carrega no link (se não o vires, procura no spam).
-2. Escolhe o teu nome e uma palavra-passe.
-3. A partir daí, entras em ${APP_URL} com o teu email (${email}).` : `Olá,
+Para criares a tua conta, abre este link e escolhe o teu nome e uma palavra-passe:
+${link || '(o link é criado em Utilizadores e permissões › Enviar o convite)'}
+
+O link é pessoal e funciona durante 30 dias. Depois de criares a conta, entras em ${APP_URL} com o teu email (${email}) e essa palavra-passe.` : `Olá,
 
 Convidei-te para a plataforma de scouting do ${ORG.name}, com o perfil ${inPortuguese(ROLES[role].label)}.
 
 1. Abre ${APP_URL} com a tua conta Claude (${email}).
 2. Clica em "Pedir acesso" ("Request access", se a plataforma estiver em inglês).
 3. Eu ativo o teu acesso.`);
-// Hosted platform: the invitation email is sent by the server, only for an open invitation of the Owner.
-async function sendInvitation(email) {
-  if (!HOSTED || !window.ScoutingAuth || typeof window.ScoutingAuth.sendInvite !== 'function') return { status: 'error' };
-  try { return (await window.ScoutingAuth.sendInvite(email)) || { status: 'error' }; } catch (e) { return { status: 'error' }; }
+// Hosted platform: each invitation has a personal link. Only a hash of its code is saved with the invitation;
+// the code itself exists only in the link the Owner sends. With it, that person creates their account
+// (checked on the server, for an open invitation of up to 30 days). A new link replaces the previous one.
+function newInviteCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function newInviteKey() {
+  const code = newInviteCode();
+  return { link: `${APP_URL}/#convite=${code}`, fields: { tokenHash: await sha256Hex(code), tokenAt: new Date().toISOString() } };
+}
+async function openInviteSendDialog(inv) {
+  let link = '';
+  if (HOSTED) {
+    try {
+      const key = await newInviteKey();
+      await InviteStore.update(inv.id, key.fields);
+      link = key.link;
+    } catch (err) { toast(SAVE_ERROR, 'alert'); return; }
+  }
+  invite = { step: 5, email: inv.email, role: inv.role, perms: null, created: inv.id, link, resent: true };
+  renderInviteDialog();
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall back below */ }
@@ -6069,19 +6099,15 @@ const ACTIONS = {
   },
   'invite-copy': async (el) => {
     const inv = InviteStore.get(el.dataset.id);
-    const text = inv ? inviteMessage(inv.email, inv.role) : (invite && invite.email ? inviteMessage(invite.email, invite.role) : '');
+    const box = el.closest('.dlg-body') ? $('#f-invite-msg', el.closest('.dlg-body')) : null;
+    const text = box ? box.value : inv ? inviteMessage(inv.email, inv.role, '') : '';
     if (!text) return;
     const ok = await copyText(text);
     toast(ok ? 'Message copied' : 'Copy did not work here. Select the text and copy it.', ok ? 'check' : 'alert');
   },
   'invite-send': async (el) => {
     const inv = InviteStore.get(el.dataset.id);
-    if (!inv) return;
-    toast('Sending the invitation email…', 'info');
-    const r = await sendInvitation(inv.email);
-    if (r.status === 'sent') toast(`Invitation sent to ${inv.email}`, 'check');
-    else if (r.status === 'exists') toast(`${inv.email} already has an account. Their access opens the next time they sign in.`, 'check');
-    else toast('The invitation email could not be sent. Copy the message and send it yourself.', 'alert');
+    if (inv && inv.status === 'pending') await openInviteSendDialog(inv);
   },
   'invite-revoke': async (el) => {
     try { await InviteStore.remove(el.dataset.id); toast('Invitation revoked', 'check'); } catch (err) { toast(SAVE_ERROR, 'alert'); }
@@ -6422,18 +6448,11 @@ const FORMS = {
       invite.step = 4;
     } else if (invite.step === 4) {
       try {
-        invite.created = await InviteStore.create({ email: invite.email, role: invite.role, overrides: overridesFrom(invite.perms, invite.role), status: 'pending', invitedAt: new Date().toISOString(), invitedBy: Viewer.id || '' });
+        const key = HOSTED ? await newInviteKey() : null;
+        invite.created = await InviteStore.create({ email: invite.email, role: invite.role, overrides: overridesFrom(invite.perms, invite.role), status: 'pending', invitedAt: new Date().toISOString(), invitedBy: Viewer.id || '', ...(key ? key.fields : {}) });
+        invite.link = key ? key.link : '';
         invite.step = 5;
-        invite.sent = null;
       } catch (err) { toast(SAVE_ERROR, 'alert'); return; }
-      if (HOSTED) {
-        const mine = invite;
-        renderInviteDialog();
-        const result = await sendInvitation(mine.email);
-        mine.sent = result;
-        if (invite === mine && dlg.open && dlg.querySelector('form[data-form="invite"]')) renderInviteDialog();
-        return;
-      }
     }
     renderInviteDialog();
   },

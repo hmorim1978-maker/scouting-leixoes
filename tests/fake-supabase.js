@@ -124,14 +124,33 @@
       return {
         auth, rpc, from: query,
         functions: {
+          // Mirrors supabase/functions/invite: an invitation link code lets that person create their account.
           async invoke(fn, opts) {
-            calls.push({ fn, body: opts && opts.body });
-            if (!session) return { data: null, error: { message: 'not signed in' } };
-            if (fn !== 'send-invite') return { data: null, error: { message: 'unknown function ' + fn } };
-            if (!(db.ownerEmail && session.user.email.toLowerCase() === db.ownerEmail)) return { data: { status: 'forbidden' }, error: null };
-            const email = String((opts && opts.body && opts.body.email) || '').toLowerCase();
-            if (db.users.has(email)) return { data: { status: 'exists' }, error: null };
-            return { data: { status: db.inviteResult || 'sent' }, error: null };
+            const body = (opts && opts.body) || {};
+            calls.push({ fn, action: body.action, hasToken: !!body.token });
+            if (db.functionsDown) return { data: null, error: { message: 'Failed to fetch' } };
+            if (fn !== 'invite') return { data: null, error: { message: 'Edge Function returned a non-2xx status code' } };
+            const token = String(body.token || '');
+            if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return { data: { status: 'invalid' }, error: null };
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+            const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+            const inv = [...db.docs.values()].find((r) => r.collection === 'invites' && r.data.tokenHash === hash);
+            if (!inv) return { data: { status: 'invalid' }, error: null };
+            const email = String(inv.data.email || '').trim().toLowerCase();
+            const state = inv.data.status || 'pending';
+            if (state === 'accepted') return { data: { status: 'used', email }, error: null };
+            if (state !== 'pending' || !email) return { data: { status: 'invalid' }, error: null };
+            const issued = Date.parse(inv.data.tokenAt || '');
+            if (!issued || Date.now() - issued > 30 * 86400000) return { data: { status: 'expired' }, error: null };
+            if (body.action === 'info') return { data: { status: 'ok', email }, error: null };
+            const name = String(body.name || '').trim();
+            if (!name) return { data: { status: 'name_required' }, error: null };
+            if (String(body.password || '').length < 8) return { data: { status: 'weak_password' }, error: null };
+            if (db.users.has(email)) return { data: { status: 'exists', email }, error: null };
+            const id = crypto.randomUUID();
+            db.users.set(email, { id, email, password: body.password, name, confirmed: true });
+            db.profiles.set(id, { id, email, name });
+            return { data: { status: 'created', email }, error: null };
           },
         },
         channel(name) {
